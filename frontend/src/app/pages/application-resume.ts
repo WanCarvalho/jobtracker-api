@@ -32,6 +32,8 @@ export class ApplicationResume {
   readonly fileError = resumeFileError;
   private generation = 0;
   private objectUrl = '';
+  private previewRequest = 0;
+  readonly previewError = signal('');
 
   constructor() {
     effect((onCleanup) => {
@@ -54,6 +56,8 @@ export class ApplicationResume {
   }
 
   private clearPreview() {
+    ++this.previewRequest;
+    this.previewError.set('');
     this.preview.set(null);
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
     this.objectUrl = '';
@@ -68,18 +72,32 @@ export class ApplicationResume {
       const metadata = await this.api.get<ResumeFile | null>(`/applications/${id}/resume/metadata`);
       if (generation !== this.generation) return;
       this.metadata.set(metadata);
-      if (!metadata) return;
-      const blob = await this.api.blob(`/applications/${id}/resume`);
-      if (generation !== this.generation) return;
-      this.objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-      this.downloadUrl.set(this.objectUrl);
-      this.preview.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl));
     } catch {
       if (generation === this.generation)
         this.loadError.set('Não foi possível carregar o currículo. Tente novamente.');
     } finally {
       if (generation === this.generation) this.loading.set(false);
     }
+  }
+
+  async openPreview(dialog: HTMLDialogElement) {
+    this.clearPreview();
+    const request = this.previewRequest;
+    if (!dialog.open) dialog.showModal();
+    try {
+      const blob = await this.api.blob(`/applications/${this.applicationId()}/resume`);
+      if (request !== this.previewRequest || !dialog.open) return;
+      this.objectUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      this.downloadUrl.set(this.objectUrl);
+      this.preview.set(this.sanitizer.bypassSecurityTrustResourceUrl(this.objectUrl));
+    } catch {
+      if (request === this.previewRequest)
+        this.previewError.set('Não foi possível abrir o currículo.');
+    }
+  }
+
+  closePreview() {
+    this.clearPreview();
   }
 
   selectFile(event: Event) {

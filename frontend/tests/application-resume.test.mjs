@@ -50,12 +50,24 @@ test('keeps JSON creation without an attachment and builds multipart creation wi
   assert.deepEqual(JSON.parse(await body.get('application').text()), application);
 });
 
-test('loads an authenticated preview, clears it on logout and ignores previous responses', async () => {
+test('loads the PDF only when its dialog opens, clears it on logout and ignores previous responses', async () => {
   const metadata = { fileName: 'resume.pdf', size: 3 };
-  const { c, api, runEffect, cleanup } = fixture({ get: async () => metadata });
+  const requests = [];
+  const { c, api, runEffect, cleanup } = fixture({
+    get: async () => metadata,
+    blob: async (path) => {
+      requests.push(path);
+      return new Blob(['PDF']);
+    },
+  });
   runEffect();
   await new Promise(setImmediate);
   assert.equal(c.metadata().fileName, 'resume.pdf');
+  assert.deepEqual(requests, []);
+  const dialog = { open: false, showModal() { this.open = true; } };
+  await c.openPreview(dialog);
+  assert.equal(dialog.open, true);
+  assert.deepEqual(requests, ['/applications/7/resume']);
   assert.match(c.downloadUrl(), /^blob:/);
   assert.equal(c.preview(), c.downloadUrl());
   api.session.set(null);

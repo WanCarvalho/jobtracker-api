@@ -224,7 +224,7 @@ router-outlet + * {
   border-radius: 16px;
 }
 .detail-panel {
-  max-width: 720px;
+  max-width: var(--detail-panel-max-width, 720px);
 }
 .detail-form-grid {
   display: grid;

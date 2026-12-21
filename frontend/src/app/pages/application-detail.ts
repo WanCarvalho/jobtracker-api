@@ -35,141 +35,143 @@ import { Icon } from '../shared/icon';
       </div>
     }
     @if (!loading() && application; as a) {
-      <section class="detail-panel">
-        @if (readOnly()) {
-          <div class="application-summary">
-            <div>
-              <p class="eyebrow">{{ a.companyName }}</p>
-              <h2>{{ a.jobTitle }}</h2>
+      <div class="application-view">
+        <section class="detail-panel">
+          @if (readOnly()) {
+            <div class="application-summary">
+              <div>
+                <p class="eyebrow">{{ a.companyName }}</p>
+                <h2>{{ a.jobTitle }}</h2>
+              </div>
+              <div class="application-stage">
+                <span class="muted">Etapa atual</span>
+                <span
+                  class="status-badge"
+                  [class.status-final]="a.finalStage"
+                  [class.status-progress]="!a.finalStage"
+                >
+                  <span class="status-dot" aria-hidden="true"></span>
+                  {{ a.stageName }}
+                </span>
+              </div>
             </div>
-            <div class="application-stage">
-              <span class="muted">Etapa atual</span>
-              <span
-                class="status-badge"
-                [class.status-final]="a.finalStage"
-                [class.status-progress]="!a.finalStage"
+            <dl class="application-facts">
+              <div>
+                <dt>Data da candidatura</dt>
+                <dd>{{ a.appliedAt.split('-').reverse().join('/') }}</dd>
+              </div>
+              <div>
+                <dt>Salário</dt>
+                <dd>{{ formatSalary(a.salary) }}</dd>
+              </div>
+              <div>
+                <dt>Pretensão salarial</dt>
+                <dd>{{ formatSalary(a.expectedSalary) }}</dd>
+              </div>
+              <div class="application-link">
+                <dt>Link da vaga</dt>
+                <dd>
+                  @if (jobLink(a.jobUrl); as link) {
+                    <a [href]="link" target="_blank" rel="noopener noreferrer">{{ a.jobUrl }}</a>
+                  } @else {
+                    {{ a.jobUrl || 'Não informado' }}
+                  }
+                </dd>
+              </div>
+            </dl>
+            <div class="application-description">
+              <h3>Descrição da vaga</h3>
+              <p class="preserve-lines">{{ a.description || 'Não informada' }}</p>
+            </div>
+            <div class="actions">
+              <button
+                type="button"
+                (click)="openStageDialog()"
+                [disabled]="store.busy() || stagePending()"
               >
-                <span class="status-dot" aria-hidden="true"></span>
-                {{ a.stageName }}
+                Alterar etapa
+              </button>
+              <a class="button-link" [routerLink]="['/candidaturas', a.id, 'editar']">
+                Editar candidatura
+              </a>
+            </div>
+          } @else {
+            <h2>{{ a.jobTitle }} · {{ a.companyName }}</h2>
+            <div class="stage-actions">
+              <span class="muted">
+                Etapa atual:
+                <strong>{{ a.stageName }}</strong>
               </span>
-            </div>
-          </div>
-          <dl class="application-facts">
-            <div>
-              <dt>Data da candidatura</dt>
-              <dd>{{ a.appliedAt.split('-').reverse().join('/') }}</dd>
-            </div>
-            <div>
-              <dt>Salário</dt>
-              <dd>{{ formatSalary(a.salary) }}</dd>
-            </div>
-            <div>
-              <dt>Pretensão salarial</dt>
-              <dd>{{ formatSalary(a.expectedSalary) }}</dd>
-            </div>
-            <div class="application-link">
-              <dt>Link da vaga</dt>
-              <dd>
-                @if (jobLink(a.jobUrl); as link) {
-                  <a [href]="link" target="_blank" rel="noopener noreferrer">{{ a.jobUrl }}</a>
-                } @else {
-                  {{ a.jobUrl || 'Não informado' }}
-                }
-              </dd>
-            </div>
-          </dl>
-          <div class="application-description">
-            <h3>Descrição da vaga</h3>
-            <p class="preserve-lines">{{ a.description || 'Não informada' }}</p>
-          </div>
-          <div class="actions">
-            <button
-              type="button"
-              (click)="openStageDialog()"
-              [disabled]="store.busy() || stagePending()"
-            >
-              Alterar etapa
-            </button>
-            <a class="button-link" [routerLink]="['/candidaturas', a.id, 'editar']">
-              Editar candidatura
-            </a>
-          </div>
-        } @else {
-          <h2>{{ a.jobTitle }} · {{ a.companyName }}</h2>
-          <div class="stage-actions">
-            <span class="muted">
-              Etapa atual:
-              <strong>{{ a.stageName }}</strong>
-            </span>
-            <button
-              type="button"
-              (click)="openStageDialog()"
-              [disabled]="store.busy() || stagePending()"
-            >
-              Alterar etapa
-            </button>
-          </div>
-          <form #form="ngForm" (ngSubmit)="save(form)">
-            <fieldset class="detail-form-grid" [disabled]="store.busy() || stagePending()">
-              <label>
-                Vaga
-                <input name="jobTitle" [(ngModel)]="a.jobTitle" required maxlength="180" />
-              </label>
-              <label>
-                Empresa
-                <app-select
-                  name="companyId"
-                  [options]="companyOptions()"
-                  [(ngModel)]="a.companyId"
-                  ariaLabel="Empresa"
-                  [disabled]="store.busy()"
-                  [required]="true"
-                />
-              </label>
-              <label>
-                Data da candidatura
-                <input type="date" name="appliedAt" [(ngModel)]="a.appliedAt" required />
-              </label>
-              <label>
-                Salário
-                <input type="number" name="salary" [(ngModel)]="a.salary" min="0" step="0.01" />
-              </label>
-              <label>
-                Pretensão salarial
-                <input
-                  type="number"
-                  name="expectedSalary"
-                  [(ngModel)]="a.expectedSalary"
-                  min="0"
-                  step="0.01"
-                />
-              </label>
-              <label>
-                Link da vaga
-                <input
-                  name="jobUrl"
-                  [(ngModel)]="a.jobUrl"
-                  maxlength="1000"
-                  inputmode="url"
-                  placeholder="https://"
-                />
-              </label>
-              <label class="detail-form-wide">
-                Descrição
-                <textarea name="description" [(ngModel)]="a.description" rows="6"></textarea>
-              </label>
-            </fieldset>
-            <div class="actions modal-actions">
-              <a class="button-link" routerLink="/">Cancelar</a>
-              <button class="primary" [disabled]="form.invalid || store.busy() || stagePending()">
-                {{ store.busy() ? 'Salvando…' : 'Salvar alterações' }}
+              <button
+                type="button"
+                (click)="openStageDialog()"
+                [disabled]="store.busy() || stagePending()"
+              >
+                Alterar etapa
               </button>
             </div>
-          </form>
-        }
-      </section>
-      <app-application-resume [applicationId]="a.id" [readOnly]="readOnly()" />
-      <app-application-activity [applicationId]="a.id" />
+            <form #form="ngForm" (ngSubmit)="save(form)">
+              <fieldset class="detail-form-grid" [disabled]="store.busy() || stagePending()">
+                <label>
+                  Vaga
+                  <input name="jobTitle" [(ngModel)]="a.jobTitle" required maxlength="180" />
+                </label>
+                <label>
+                  Empresa
+                  <app-select
+                    name="companyId"
+                    [options]="companyOptions()"
+                    [(ngModel)]="a.companyId"
+                    ariaLabel="Empresa"
+                    [disabled]="store.busy()"
+                    [required]="true"
+                  />
+                </label>
+                <label>
+                  Data da candidatura
+                  <input type="date" name="appliedAt" [(ngModel)]="a.appliedAt" required />
+                </label>
+                <label>
+                  Salário
+                  <input type="number" name="salary" [(ngModel)]="a.salary" min="0" step="0.01" />
+                </label>
+                <label>
+                  Pretensão salarial
+                  <input
+                    type="number"
+                    name="expectedSalary"
+                    [(ngModel)]="a.expectedSalary"
+                    min="0"
+                    step="0.01"
+                  />
+                </label>
+                <label>
+                  Link da vaga
+                  <input
+                    name="jobUrl"
+                    [(ngModel)]="a.jobUrl"
+                    maxlength="1000"
+                    inputmode="url"
+                    placeholder="https://"
+                  />
+                </label>
+                <label class="detail-form-wide">
+                  Descrição
+                  <textarea name="description" [(ngModel)]="a.description" rows="6"></textarea>
+                </label>
+              </fieldset>
+              <div class="actions modal-actions">
+                <a class="button-link" routerLink="/">Cancelar</a>
+                <button class="primary" [disabled]="form.invalid || store.busy() || stagePending()">
+                  {{ store.busy() ? 'Salvando…' : 'Salvar alterações' }}
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+        <app-application-resume [applicationId]="a.id" [readOnly]="readOnly()" />
+        <app-application-activity [applicationId]="a.id" />
+      </div>
     }
     <dialog #stageDialog aria-labelledby="stage-dialog-title" (cancel)="cancelStageDialog($event)">
       <div class="heading">

@@ -11,22 +11,61 @@
   @if (metadata(); as file) {
     <div class="resume-file-heading">
       <p class="resume-file-name">{{ file.fileName }}</p>
-      @if (downloadUrl()) {
-        <a class="button-link" [href]="downloadUrl()" [download]="file.fileName">
-          Baixar currículo
-        </a>
-      }
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        [disabled]="pending() || loading()"
+        (click)="openPreview(dialog)"
+      >
+        Visualizar currículo
+      </button>
     </div>
-  }
-  @if (preview(); as url) {
-    <iframe
-      class="resume-file-preview"
-      [src]="url"
-      title="Pré-visualização do currículo usado na candidatura"
-    ></iframe>
-    <p class="muted">
-      Se o navegador não exibir o PDF, use “Baixar currículo” para abrir o arquivo.
-    </p>
+    <dialog #dialog aria-labelledby="preview-title" (close)="closePreview()">
+      <div class="resume-file-heading">
+        <h2 id="preview-title" class="resume-file-name">{{ file.fileName }}</h2>
+        <div class="preview-actions">
+          @if (downloadUrl(); as url) {
+            <a
+              class="download-button"
+              [href]="url"
+              [download]="file.fileName"
+              aria-label="Baixar currículo"
+              title="Baixar currículo"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+              </svg>
+            </a>
+          }
+          <button type="button" autofocus (click)="dialog.close()">Fechar</button>
+        </div>
+      </div>
+      @if (preview(); as url) {
+        <iframe
+          class="resume-file-preview"
+          [src]="url"
+          title="Pré-visualização do currículo usado na candidatura"
+        ></iframe>
+        <p class="muted">
+          Se o navegador não exibir o PDF, use “Baixar currículo” para abrir o arquivo.
+        </p>
+      } @else if (previewError()) {
+        <p class="error" role="alert">{{ previewError() }}</p>
+        <button type="button" (click)="openPreview(dialog)">Tentar novamente</button>
+      } @else {
+        <p role="status">Carregando currículo…</p>
+      }
+    </dialog>
   }
   @if (!readOnly()) {
     <div class="resume-upload">
