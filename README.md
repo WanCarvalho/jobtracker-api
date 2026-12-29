@@ -18,13 +18,15 @@ No Linux ou macOS, use `./mvnw` no lugar de `.\mvnw.cmd`.
 
 API em `http://localhost:8080`. Instruções e contratos completos em [backend/README.md](backend/README.md).
 
-Para subir API e PostgreSQL com Docker, execute **na raiz**:
+Para uma instalação nova com frontend, API, PostgreSQL e Mailpit, execute **na raiz**:
 
 ```powershell
 docker compose up -d --build
 ```
 
-O Compose da raiz inclui a configuração do backend e preserva o nome do projeto e o volume existente `jobtracker_data`. Requer Docker Compose 2.20+ com suporte a `include`. Mantenha o `.env` na raiz quando executar por ela.
+Abra `http://127.0.0.1:4200`. O Caddy serve o build de produção do Angular e encaminha `/api` ao backend pela rede interna. Para adicionar ou atualizar somente o frontend quando a API já estiver saudável, use `docker compose up -d --build --no-deps frontend` na raiz. O PostgreSQL monta o volume Docker `jobtracker-api_jobtracker_data` em `/var/lib/postgresql/data`.
+
+O projeto usa Docker Compose 2.20+ com suporte a `include`. Para alterar a porta local, defina `FRONTEND_PORT` no `.env` da raiz. Configure também `FRONTEND_URL` com a URL acessível pelo navegador para os links enviados por e-mail. Para publicação, coloque um proxy HTTPS à frente do frontend, configure essa URL com o domínio público e substitua as credenciais de desenvolvimento e o Mailpit.
 
 ## Frontend
 
@@ -45,7 +47,7 @@ cd frontend
 npm run build
 ```
 
-O build estático fica em `frontend/dist/jobtracker-frontend/browser`. Em produção, configure o servidor web para servir a SPA e encaminhar `/api` ao backend; o proxy do Angular funciona somente no desenvolvimento.
+O build estático fica em `frontend/dist/jobtracker-frontend/browser`. No container, o roteamento da SPA e o proxy da API estão definidos em `frontend/Caddyfile`.
 
 ## Verificação do backend
 

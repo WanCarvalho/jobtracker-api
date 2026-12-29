@@ -1,0 +1,22 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+:8080 {
+	encode gzip
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		@index path /index.html
+		header @index Cache-Control "no-cache"
+		file_server
+	}
+}

@@ -52,7 +52,7 @@ ele estiver disponível em outro endereço.
 
 As credenciais padrão são para desenvolvimento. Para sobrescrevê-las, configure `DATABASE_PASSWORD`, `JWT_SECRET`, `SUPERADMIN_EMAIL` e `SUPERADMIN_PASSWORD` em um arquivo `.env` local, ignorado pelo Git e pelo build Docker. Em um volume existente, mudar `DATABASE_PASSWORD` não altera a senha do usuário PostgreSQL; ela precisa ser atualizada no banco. O bootstrap também não deve ser usado como mecanismo de troca da senha de um administrador existente.
 
-O volume `jobtracker_data` é reutilizado. `docker compose down` mantém os dados; `docker compose down -v` os apaga. Volume persistente não substitui backup.
+O volume `jobtracker-api_jobtracker_data` é reutilizado. `docker compose down` mantém os dados; `docker compose down -v` os apaga. Volume persistente não substitui backup.
 
 Esta composição atende ao desenvolvimento e à execução em um único host. Para produção, use imagens versionadas publicadas por CI, gestão de segredos, backups e monitoramento. Coloque um proxy com HTTPS diante da API; para várias réplicas, substitua a publicação fixa de 8080 por balanceamento no proxy/orquestrador, dimensione o pool de conexões e execute migrações como etapa controlada do deploy. Considere PostgreSQL gerenciado para disponibilidade e recuperação. Um frontend pode ser outro serviço; se for uma SPA estática, também pode ser publicado em CDN. O navegador deve acessar uma URL pública da API ou `/api` pelo proxy, pois o nome `backend` só resolve dentro da rede Docker.
 
@@ -65,7 +65,7 @@ $env:DATABASE_URL="jdbc:postgresql://127.0.0.1:5433/jobtracker"
 .\mvnw.cmd spring-boot:run
 ```
 
-O PostgreSQL do Docker usa `127.0.0.1:5433` no Windows e a porta `5432` dentro do container, permitindo manter outra instalação local na porta `5432`. No DBeaver, use host `127.0.0.1`, porta `5433` e banco, usuário e senha `jobtracker`. O volume `jobtracker_data` mantém os dados ao recriar o container; não use `docker compose down -v` para preservar os dados.
+O PostgreSQL do Docker usa `127.0.0.1:5433` no Windows e a porta `5432` dentro do container, permitindo manter outra instalação local na porta `5432`. No DBeaver, use host `127.0.0.1`, porta `5433` e banco, usuário e senha `jobtracker`. O volume `jobtracker-api_jobtracker_data` mantém os dados ao recriar o container; não use `docker compose down -v` para preservar os dados.
 
 Credenciais locais do compose: banco `jobtracker`, usuário `jobtracker`, senha `jobtracker`.
 
@@ -308,7 +308,7 @@ Documentos futuros, como currículos e comprovantes, ainda não existem. Quando 
 - Dados ativos ficam guardados enquanto a conta existir.
 - Registros excluídos logicamente (candidaturas e empresas pendentes ou rejeitadas) são eliminados definitivamente após 365 dias pela `RetentionService`, executada todo dia às 03:00. O horário pode ser alterado por `app.retention.cron`.
 - Contas em exclusão ficam em carência de 30 dias antes da eliminação definitiva, também pela `RetentionService`.
-- Backups são rotacionados em 90 dias, criptografados e com acesso restrito. O volume Docker `jobtracker_data` não é backup.
+- Backups são rotacionados em 90 dias, criptografados e com acesso restrito. O volume Docker `jobtracker-api_jobtracker_data` não é backup.
 - Um backup antigo pode trazer de volta dados já excluídos. Por isso, ao fim da carência, a conta é registrada em `account_erasures` (somente identificador e data). A rotina de retenção reaplica a exclusão sempre que uma conta registrada reaparece no banco, por exemplo após uma restauração. Esses registros são apagados 90 dias depois, prazo em que os backups anteriores à exclusão já foram rotacionados.
 - Ao restaurar um backup, preserve a tabela `account_erasures` do ambiente atual (copie-a antes e reinsira-a depois). Um backup anterior não contém as exclusões feitas após a data dele.
 
